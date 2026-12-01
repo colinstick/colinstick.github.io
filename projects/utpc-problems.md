@@ -24,6 +24,9 @@ Below is a list of problems I've made for University of Texas at Austin Programm
 - [But First, Coffee](https://codeforces.com/gym/106733/problem/A)
 - [Piece of Cake](https://codeforces.com/gym/106764/problem/A)
 - [Layers Upon Layers](https://codeforces.com/gym/106764/problem/G)
+- [Nightmare On Sixth Street](https://codeforces.com/gym/106795/problem/C)
+- [Cursed Clock](https://codeforces.com/gym/106794/problem/E)
+- [Collaborative Clay](https://codeforces.com/gym/106821/problem/B)
 
 # Editorials
 
@@ -138,3 +141,52 @@ Now consider flipping a layer. Flipping a layer reverses the direction of its ed
 It seems like we need to try flipping every layer, but many layers give the same edge. There are at most $26^2 = 676$ distinct edges, and flipping two layers with the same first and last letters has the same effect on the degrees. For example, `apple` and `azure` both represent `a` → `e`, so we only need to try one of them. (A layer whose first and last letters are equal is a self-loop, and flipping it changes nothing.) For each distinct edge we flip it, redo the degree check in $O(26)$, and undo the flip. If some flip passes, we print `YES` and the index of that layer. If none do, we print `NO`.
 
 Reading the input and checking connectivity take $O(n)$ time, and the flip checks take $O(26^2 \cdot 26)$, so the [final solution](https://gist.github.com/colinstick/903fd8b3ea17bf180149c1eee1b2c3fb) is $O(n)$.
+
+## Nightmare on Sixth Street
+
+This problem can be modeled as a graph where each integer in $[1, 10^6]$ is a node, and each node $a$ has edges to $a-1$, $a+1$, and $2a$. We want to count the routes from $X$ to $Y$ that use at most $n$ edges, never visit a forbidden node, and never visit the same node twice. We can explore the routes one at a time with a DFS and backtrack.
+
+Keep a boolean array that marks the forbidden numbers and a boolean array  marking the numbers on the current route. Mark $X$ as visited, then run `dfs(x, d)`, where $d$ is the current layer:
+
+- If $x = Y$, we woke up, so add $1$ to the answer and return. Since no number can repeat, a route can only reach $Y$ once, as its last number, so this counts each route exactly once.
+- If $d = n$, we cannot go any deeper, so return.
+- Otherwise, try each of $x-1$, $x+1$, and $2x$. If the target is outside $[1, 10^6]$, forbidden, or already visited, skip it. If not, mark it visited, recurse with $d+1$, and then unmark it.
+
+There are some special things to consider.
+
+- When $x = 1$, both $x+1$ and $2x$ equal $2$. Two routes are different only if their sequences of integers differ, so this move must only be counted once.
+- If $X = Y$, the answer is $1$ for any $n$, since the empty route counts.
+
+My solution can be found [here](https://gist.github.com/colinstick/07e5bc27978dbdedadb3464a75d333c2).
+
+## Cursed Clock
+
+Let $s$ be the tick count when the stopwatch starts, so $0 \leq s < M$. At time $t$, the clock has ticked $r \cdot t$ more times, so it shows $(s + r \cdot t) \bmod M$. Therefore, the $i$-th observation says
+$$ s + r t_i \equiv c_i \pmod{M}. $$
+We do not know $s$, but it is the same for every observation. Subtracting the first observation from the $i$-th one removes it:
+$$ r(t_i - t_1) \equiv c_i - c_1 \pmod{M} $$
+Equivalently, $M$ must divide
+$$ D_i = r(t_i - t_1) - (c_i - c_1) $$
+for every $i$ (note that $D_1 = 0$). Let $G = \gcd(|D_1|, |D_2|, \ldots, |D_n|)$. Then $M$ must divide $G$. Also, the clock can never show a value that is at least $M$, so $M > C$ where $C = \max(c_i)$.
+
+These two conditions are also sufficient. Suppose $M \mid G$ and $M > C$. Set $s = (c_1 - r t_1) \bmod M$, so that the first observation holds by construction. For any other $i$,
+$$ s + r t_i = (s + r t_1) + r(t_i - t_1) \equiv c_1 + (c_i - c_1) = c_i \pmod{M} $$
+where we used $M \mid D_i$. Since $c_i < M$, the clock displays exactly $c_i$. So, the answer is the smallest divisor of $G$ that is greater than $C$.
+
+There are a few special cases.
+
+- If $n = 1$, one observation can always be fit by choosing $s$, so the answer is $c_1 + 1$.
+- If $G = 0$, then every observation is consistent with any $M$ that is large enough to display them, so the answer is $C + 1$.
+- If $G > 0$ but $G$ has no divisor greater than $C$, the answer is $-1$. For example, two observations at the same time with different readings give $|D_2| = |c_2 - c_1| \leq C$, so no divisor is large enough.
+
+To find the smallest divisor of $G$ above $C$, we enumerate divisors by trial division. For every $d$ with $d^2 \leq G$ that divides $G$, both $d$ and $G / d$ are divisors, so we check both and keep the smallest one that is greater than $C$.
+
+$G$ is at most $10^{12}$. Computing $G$ takes $O(n \log G)$ time and the divisor search takes at most about $10^6$ iterations, so the total time complexity is $O(n \log G + \sqrt{G})$, which is sufficient for the bounds.
+
+The final solution can be found [here](https://gist.github.com/colinstick/7686fc6fdef66bf9be419e5f60785a36).
+
+## Collaborative Clay
+
+Note that two people make a good sculpture if and only if both people are good. Therefore, initially assign everyone who participated in making a good sculpture as good, and assign everyone else as bad.
+
+Then, iterate through all the bad sculptures and ensure that at least one of the two participants is assigned as bad. If both participants are good for any bad sculpture, the constraints are contradictory, so output `-1`. Otherwise, output the assignment.
